@@ -195,7 +195,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (msg?.action !== "export") return;
   const messages = extractChatGPT();
   if (!messages.length) {
-    sendResponse({ ok: false, error: "No conversation turns found. Open a chat, load the messages and try again." });
+    sendResponse({ ok: false });
     return;
   }
   download(fileName(document.title), toMarkdown(messages, document.title));

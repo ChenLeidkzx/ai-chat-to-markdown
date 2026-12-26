@@ -1,0 +1,17 @@
+name: 功能建议 / Feature request
+description: Suggest an improvement to local Markdown export.
+title: "[Feature] "
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: 你想完成什么 / What are you trying to do?
+      description: 请使用虚构示例。Use fictional examples only.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 期望的操作或输出 / Desired workflow or Markdown
+    validations:
+      required: true

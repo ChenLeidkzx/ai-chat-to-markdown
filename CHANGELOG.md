@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.9 — Chrome packaging and privacy
+- Add English and Simplified Chinese popup messages, local privacy details, accessible status feedback and a dark theme.
+- Add multi-size toolbar and extension icons. Keep the ChatGPT-only scope and existing export format.
+- Document data handling, support and release checks. Build reproducible ZIPs with a root manifest and SHA-256 checksums.
+
 ## 0.1.8 — ChatGPT export fidelity
 - Preserve repeated and short turns in page order, including mixed and missing role labels. Warn in the popup if authors could not be identified.
 - Use the same Markdown conversion for labelled and unlabelled content. Preserve code whitespace and nested backticks, tables, lists, quotes, headings, and links.

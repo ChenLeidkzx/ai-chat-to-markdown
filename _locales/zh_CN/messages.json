@@ -1,0 +1,13 @@
+{
+  "description": {"message": "将当前 ChatGPT 对话中已加载的消息保存为 Markdown 文件。转换在浏览器本地完成。"},
+  "intro": {"message": "将当前 ChatGPT 对话中已加载的消息保存为 Markdown 文件。"},
+  "exportButton": {"message": "导出为 Markdown"},
+  "local": {"message": "仅在本地处理，不上传对话"},
+  "privacy": {"message": "隐私说明"},
+  "privacyNote": {"message": "点击导出后，扩展会读取页面标题、已加载的消息及其中的链接。文件名和正文可能含有敏感信息，分享前请检查。删除下载的文件即可移除这份副本。"},
+  "working": {"message": "正在生成文件…"},
+  "download": {"message": "已发起下载，共导出 $COUNT$ 条消息。", "placeholders": {"count": {"content": "$1", "example": "12"}}},
+  "unlabelled": {"message": "已发起下载。部分消息无法识别发言人，分享前请检查文件。"},
+  "empty": {"message": "没有找到消息。请打开对话，等待消息加载后重试。"},
+  "unavailable": {"message": "请打开 ChatGPT 对话。如果对话已经打开，请刷新页面后重试。"}
+}

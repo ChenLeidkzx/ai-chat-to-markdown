@@ -1,0 +1,24 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>AI Chat to Markdown icon source</title>
+<body>
+<script>
+// Open this file in Chrome to regenerate individual PNGs, without a build tool.
+for (const size of [16, 24, 32, 48, 128]) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  const inset = size === 128 ? 16 : 0;
+  ctx.translate(inset, inset);
+  ctx.scale((size - 2 * inset) / 96, (size - 2 * inset) / 96);
+  ctx.fillStyle = "#2355ca";
+  ctx.fill(new Path2D("M20 0H76Q96 0 96 20V60Q96 80 76 80H46L23 95Q19 97 19 92V80Q0 80 0 60V20Q0 0 20 0Z"));
+  ctx.fillStyle = "white";
+  ctx.fill(new Path2D("M12 60V20H23L33 35L43 20H54V60H43V38L33 53L23 38V60ZM66 20H78V40H87L72 59L57 40H66Z"));
+  const link = document.createElement("a");
+  link.download = "icon" + size + ".png";
+  link.href = canvas.toDataURL();
+  link.append(canvas);
+  document.body.append(link);
+}
+</script>

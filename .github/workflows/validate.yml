@@ -2,21 +2,7 @@ name: Validate extension
 
 on:
   push:
-    paths:
-      - "manifest.json"
-      - "content.js"
-      - "popup.*"
-      - "icons/**"
-      - "tests/**"
-      - ".github/workflows/validate.yml"
   pull_request:
-    paths:
-      - "manifest.json"
-      - "content.js"
-      - "popup.*"
-      - "icons/**"
-      - "tests/**"
-      - ".github/workflows/validate.yml"
   workflow_dispatch:
 
 permissions:
@@ -25,39 +11,33 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v4
-      - name: Validate manifest JSON
-        run: python -m json.tool manifest.json > /dev/null
-      - name: Check Manifest V3 and referenced files
-        run: |
-          python - <<'PY'
-          import json
-          from pathlib import Path
-
-          manifest = json.loads(Path("manifest.json").read_text(encoding="utf-8"))
-          assert manifest.get("manifest_version") == 3, "manifest_version must be 3"
-          assert 0 < len(manifest["description"]) <= 132, "Invalid description length"
-          for key in ("default_popup",):
-              value = manifest.get("action", {}).get(key)
-              if value:
-                  assert Path(value).is_file(), f"Missing action file: {value}"
-          for item in manifest.get("content_scripts", []):
-              for value in item.get("js", []) + item.get("css", []):
-                  assert Path(value).is_file(), f"Missing content script/style: {value}"
-          for value in manifest.get("icons", {}).values():
-              assert Path(value).is_file(), f"Missing icon: {value}"
-          print("Manifest is valid and referenced files exist.")
-          PY
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Check JavaScript syntax
         run: |
-          node --check content.js
-          node --check popup.js
-          node --check tests/export.js
-      - name: Run export fixtures in Chrome
+          for file in content.js popup.js tests/*.js; do
+            node --check "$file"
+          done
+      - name: Validate manifest, translations, icons and build reproducibility
         run: |
-          google-chrome --headless --disable-extensions --disable-background-networking \
-            --user-data-dir="$RUNNER_TEMP/export-profile" --dump-dom \
-            "file://$GITHUB_WORKSPACE/tests/export.html" > "$RUNNER_TEMP/results.html"
-          cat "$RUNNER_TEMP/results.html"
-          grep -q '<body data-result="pass">' "$RUNNER_TEMP/results.html"
+          python3 scripts/package.py
+          cp dist/*.zip "$RUNNER_TEMP/first.zip"
+          python3 scripts/package.py
+          cmp "$RUNNER_TEMP/first.zip" dist/*.zip
+          cd dist
+          sha256sum --check *.sha256
+      - name: Test the packaged extension with synthetic Chrome fixtures
+        run: python3 tests/browser.py
+      - name: Save the verified ZIP and checksum
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ai-chat-to-markdown-${{ github.sha }}
+          path: |
+            dist/*.zip
+            dist/*.sha256
+          if-no-files-found: error
+          retention-days: 14

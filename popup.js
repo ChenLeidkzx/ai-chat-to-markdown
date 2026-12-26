@@ -1,18 +1,33 @@
-document.getElementById("exportBtn").addEventListener("click", async () => {
-  const status = document.getElementById("status");
-  status.textContent = "Exporting…";
+const button = document.getElementById("exportBtn");
+const feedback = document.getElementById("status");
+const message = (key, args) => chrome.i18n.getMessage(key, args);
+
+document.documentElement.lang = chrome.i18n.getUILanguage();
+document.getElementById("version").textContent = "v" + chrome.runtime.getManifest().version;
+for (const node of document.querySelectorAll("[data-i18n]")) {
+  node.textContent = message(node.dataset.i18n);
+}
+
+button.addEventListener("click", async () => {
+  button.disabled = true;
+  feedback.classList.remove("error");
+  feedback.textContent = message("working");
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (!tab || !tab.id) throw new Error("No active tab.");
-    const res = await chrome.tabs.sendMessage(tab.id, { action: "export" });
-    if (res && res.ok) {
-      status.textContent = res.unlabelled
-        ? "Download started. Some messages could not be labelled. Check the file before sharing."
-        : "Download started for " + res.count + " loaded message(s).";
+    if (tab?.id == null) throw new Error("No active tab");
+    const result = await chrome.tabs.sendMessage(tab.id, { action: "export" });
+    if (!result?.ok) {
+      feedback.classList.add("error");
+      feedback.textContent = message("empty");
     } else {
-      status.textContent = (res && res.error) || "Nothing to export on this page.";
+      feedback.textContent = result.unlabelled
+        ? message("unlabelled")
+        : message("download", [String(result.count)]);
     }
-  } catch (e) {
-    status.textContent = "Open a ChatGPT conversation and reload the tab before trying again.";
+  } catch {
+    feedback.classList.add("error");
+    feedback.textContent = message("unavailable");
+  } finally {
+    button.disabled = false;
   }
 });

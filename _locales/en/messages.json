@@ -1,0 +1,13 @@
+{
+  "description": {"message": "Save the loaded messages in your current ChatGPT conversation as a Markdown file. Conversion stays in your browser."},
+  "intro": {"message": "Save the messages loaded in this ChatGPT tab as a Markdown file."},
+  "exportButton": {"message": "Export to Markdown"},
+  "local": {"message": "Processed locally. No chat uploads."},
+  "privacy": {"message": "Privacy"},
+  "privacyNote": {"message": "When you export, this extension reads the page title and loaded messages, including links. The file name and contents may be sensitive. Review before sharing. Delete the downloaded file to remove your copy."},
+  "working": {"message": "Preparing your file…"},
+  "download": {"message": "Download requested. Messages included: $COUNT$.", "placeholders": {"count": {"content": "$1", "example": "12"}}},
+  "unlabelled": {"message": "Download requested. Some authors could not be identified. Check the file before sharing."},
+  "empty": {"message": "No messages found. Open a conversation and wait for messages to load."},
+  "unavailable": {"message": "Open a ChatGPT conversation. If it’s already open, reload the tab and try again."}
+}
