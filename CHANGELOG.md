@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.8 — ChatGPT export fidelity
+- Preserve repeated and short turns in page order, including mixed and missing role labels. Warn in the popup if authors could not be identified.
+- Use the same Markdown conversion for labelled and unlabelled content. Preserve code whitespace and nested backticks, tables, lists, quotes, headings, and links.
+- Skip recognized editors and controls by DOM structure. Keep literal message text such as "+1" and "Share".
+- Support Unicode filenames and limit content scripts to ChatGPT. Remove the unverified Gemini and Claude fallback and redundant permission declarations.
+- Add offline browser regression tests in `tests/export.html`.
+
 ## 0.1.7 — Clean export, no plugin notes
 - Removed the plugin-generated header lines from exported files: the "Exported locally with AI Chat to Markdown" credit and the "This page does not label turns" note. The file now starts with the chat title and goes straight into the conversation.
 - Also filtered the "记忆已更新" / "Memory updated" system label.

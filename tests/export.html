@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>旅行计划</title>
+<main></main>
+<pre id="results"></pre>
+<script>
+  // Local fixtures exercise the same message handler as the popup.
+  let onExport;
+  window.chrome = { runtime: { onMessage: { addListener(fn) { onExport = fn; } } } };
+</script>
+<script src="../content.js"></script>
+<script src="export.js"></script>

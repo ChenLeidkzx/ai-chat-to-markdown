@@ -1,230 +1,182 @@
-// AI Chat to Markdown — content script (v0.1.7)
-// Runs only in the page you are looking at. It reads the conversation
-// already visible in your browser and turns it into Markdown locally.
-// It never sends anything to a server, and never reads passwords or keys.
+// Read the loaded conversation only on a popup request. Never modify the source DOM.
+const ROLE = "[data-message-author-role]";
+const TURN = "article, [data-testid^='conversation-turn-'], [data-turn='user'], [data-turn='assistant']";
+const EXCLUDE = [
+  "button", "nav", "form", "input", "textarea", "select", "aside", "header", "footer",
+  "script", "style", "noscript", "template", "svg", "dialog", "iframe",
+  "[contenteditable]:not([contenteditable='false'])", "#prompt-textarea",
+  "[role='textbox']", "[role='navigation']", "[role='toolbar']", "[role='button']",
+  "[role='status']", "[data-testid='composer']", "[data-testid='conversation-turn-actions']",
+  ".hidden", "[hidden]", "[inert]", "[aria-hidden='true']", ".sr-only"
+].join(", ");
 
-function textWithCodeBlocks(node) {
-  let out = "";
-  node.childNodes.forEach((child) => {
-    if (child.nodeType === Node.TEXT_NODE) {
-      out += child.textContent;
-    } else if (child.nodeName === "PRE") {
-      const code = child.querySelector("code");
-      const lang = code && code.className
-        ? code.className.replace("language-", "").split(" ")[0]
-        : "";
-      const codeText = code ? (code.innerText || code.textContent || "") : (child.innerText || child.textContent || "");
-      out += "\n```" + lang + "\n" + codeText + "\n```\n";
-    } else if (child.nodeType === Node.ELEMENT_NODE) {
-      out += textWithCodeBlocks(child);
-      if (["P", "DIV", "LI"].includes(child.nodeName)) out += "\n";
-    }
-  });
-  return out;
+function literal(node) {
+  if (node.tagName === "BR") return "\n";
+  return Array.from(node.childNodes, child => {
+    if (child.nodeType === Node.TEXT_NODE) return child.data;
+    if (child.nodeType !== Node.ELEMENT_NODE || child.matches(EXCLUDE)) return "";
+    return literal(child);
+  }).join("");
 }
 
-function clean(text) {
-  return text.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+// Code is literal. Do not run prose cleanup or UI text filters on its contents.
+function codeMarkdown(node, block) {
+  const code = block ? node.querySelector("code") || node : node;
+  if (code.closest(EXCLUDE)) return "";
+  const value = literal(code);
+  const runs = value.match(/`+/g) || [];
+  const length = runs.reduce((n, run) => Math.max(n, run.length + 1), block ? 3 : 1);
+  const fence = "`".repeat(length);
+  if (!block) {
+    const pad = /^`|`$|^ .* $/.test(value) ? " " : "";
+    return fence + pad + value + pad + fence;
+  }
+  const language = (code.className + " " + node.className)
+    .match(/(?:^|\s)language-([\w+#.-]+)/)?.[1] || "";
+  return fence + language + "\n" + value + (value.endsWith("\n") ? "" : "\n") + fence;
 }
 
-function messagesFromElements(elements) {
-  const messages = [];
-  const seen = new Set();
-  elements.forEach((turn) => {
-    // Skip a container that itself contains another turn element, to avoid
-    // exporting the same message twice (nested article / div wrappers).
-    const inner = turn.querySelector("[data-message-author-role], article[data-testid^='conversation-turn']");
-    if (inner && inner !== turn) {
-      // Only skip if the inner turn is a direct descendant turn, not just
-      // a markdown child. The primary selector already covers those cases.
-      // For article fallbacks, nested articles are rare; keep the leaf only.
-      if (turn.tagName === "ARTICLE") return;
-    }
-    const roleEl = turn.matches("[data-message-author-role]")
-      ? turn
-      : turn.querySelector("[data-message-author-role]");
-    const role = roleEl ? roleEl.getAttribute("data-message-author-role") : "unknown";
-    const body = turn.querySelector(".markdown, [class*='markdown']") || turn;
-    const text = clean(textWithCodeBlocks(body));
-    if (text && !seen.has(text)) {
-      seen.add(text);
-      messages.push({ role, text });
-    }
-  });
-  return messages;
-}
-
-function diagnose() {
-  const main = document.querySelector("main");
-  return {
-    role: document.querySelectorAll("[data-message-author-role]").length,
-    articleTurn: document.querySelectorAll("article[data-testid^='conversation-turn']").length,
-    article: document.querySelectorAll("article").length,
-    markdown: document.querySelectorAll(".markdown, [class*='markdown']").length,
-    main: main ? 1 : 0,
-    mainBlocks: main ? main.querySelectorAll("p, li, h1, h2, h3, h4, pre").length : 0,
-  };
-}
-
-// UI labels and citation pills seen in the real v0.1.4 export. These are
-// page chrome, not conversation text, so they are dropped exactly when
-// they appear as a whole block.
-const UI_LABELS = new Set([
-  "你说：", "你说:", "ChatGPT 说：", "ChatGPT 说:", "ChatGPT said:", "You said:",
-  "最新一条回复", "Latest response", "询问 ChatGPT", "Ask ChatGPT",
-  "记忆已更新", "Memory updated",
-]);
-function isUiLabel(text) {
-  const plain = text.replace(/^###\s+/, "").trim();
-  if (UI_LABELS.has(plain)) return true;
-  if (/^\+\d+$/.test(plain)) return true; // citation pill like "+1"
-  if (/^OpenAI Help Center$/.test(plain)) return true;
-  if (plain === "升级订阅" || plain === "分享" || plain === "Share") return true;
-  if (plain.startsWith("ChatGPT 可能会出错") || plain.startsWith("ChatGPT may make mistakes")) return true;
-  return false;
-}
-
-// v0.1.6: UI chrome can arrive inside one combined block, not just as a
-// whole block (e.g. a header container holding "升级订阅\n分享", or a
-// citation container holding "OpenAI Help Center\n+1"). So filter line
-// by line, preserving fenced code blocks untouched.
-function cleanUiLines(text) {
-  let inFence = false;
-  return text.split("\n").map((line) => {
-    if (line.trim().startsWith("```")) { inFence = !inFence; return line; }
-    if (inFence) return line;
-    return isUiLabel(line) ? "" : line;
-  }).join("\n").replace(/\n{3,}/g, "\n\n").trim();
-}
-
-function tableToMarkdown(table) {
-  const rows = Array.from(table.querySelectorAll("tr")).map((tr) => {
-    return Array.from(tr.querySelectorAll("th, td")).map((cell) => {
-      return clean(cell.innerText || cell.textContent || "").replace(/\|/g, "\\|").replace(/\s+/g, " ");
-    });
-  }).filter((r) => r.length && r.some((c) => c));
+function tableMarkdown(table) {
+  const rows = Array.from(table.rows)
+    .filter(row => !row.closest(EXCLUDE))
+    .map(row => Array.from(row.cells, cell => {
+      if (cell.matches(EXCLUDE)) return "";
+      return childrenMarkdown(cell).trim().replace(/\|/g, "\\|").replace(/\n+/g, "<br>");
+    })).filter(row => row.length);
   if (!rows.length) return "";
-  const width = Math.max.apply(null, rows.map((r) => r.length));
-  const norm = rows.map((r) => {
-    while (r.length < width) r.push("");
-    return "| " + r.join(" | ") + " |";
-  });
-  const sep = "| " + Array(width).fill("---").join(" | ") + " |";
-  // First row is the header if the table uses <th>, otherwise keep it as
-  // a header anyway so the Markdown table renders.
-  return [norm[0], sep].concat(norm.slice(1)).join("\n");
+  const width = Math.max(...rows.map(row => row.length));
+  rows.splice(1, 0, Array(width).fill("---"));
+  return rows.map(row => {
+    while (row.length < width) row.push("");
+    return "| " + row.join(" | ") + " |";
+  }).join("\n");
 }
 
-// v0.1.5 main fallback, rewritten from v0.1.4:
-// - Tables are converted to real Markdown tables, not flattened cells.
-// - UI labels are filtered out.
-// - Plain-text user bubbles are captured: a div/span with no block
-//   descendants and only inline text (the usual shape of a user message
-//   on the div-only page) is now a block, instead of being missed because
-//   it is not wrapped in <p>.
-// Walk in document order, never recursing into a block/table once taken,
-// so no text is exported twice.
-function extractMainBlocks() {
-  const main = document.querySelector("main");
-  if (!main) return [];
+function listMarkdown(node) {
+  let number = node.start;
+  const items = [];
+  for (const item of node.children) {
+    if (item.tagName !== "LI" || item.matches(EXCLUDE)) continue;
+    if (item.hasAttribute("value")) number = item.value;
+    const marker = node.tagName === "OL" ? number++ + ". " : "- ";
+    const body = childrenMarkdown(item).trim();
+    if (body) items.push(marker + body.replace(/\n/g, "\n" + " ".repeat(marker.length)));
+  }
+  return items.join("\n");
+}
+
+function linkMarkdown(node, label) {
+  if (!node.hasAttribute("href") || !["https:", "http:", "mailto:"].includes(node.protocol)) {
+    return label;
+  }
+  const url = node.href.replace(/\(/g, "%28").replace(/\)/g, "%29");
+  return "[" + label + "](" + url + ")";
+}
+
+const BLOCK = "div, section, article, p, h1, h2, h3, h4, h5, h6, pre, table, ul, ol, blockquote, hr, figure";
+function escapeText(text) {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    .replace(/([\\`*\[\]])/g, "\\$1");
+}
+
+function childrenMarkdown(parent) {
+  // Keep whitespace inside each rendered block intact, including nested fences.
   const blocks = [];
-  const seen = new Set();
-  function push(text) {
-    if (!text) return;
-    text = cleanUiLines(text);
-    if (!text || text.length < 3) return;
-    if (seen.has(text)) return;
-    seen.add(text);
-    blocks.push(text);
+  let inline = "";
+  function flush() {
+    if (!inline) return;
+    const value = parent.matches(BLOCK) || parent.tagName === "MAIN" ? inline.trim() : inline;
+    if (value) blocks.push(value);
+    inline = "";
   }
-  function walk(node) {
-    if (node.nodeType !== Node.ELEMENT_NODE) return;
-    if (node.closest("button, nav, form, textarea, [role='navigation']")) return;
-    if (node.tagName === "TABLE") { push(tableToMarkdown(node)); return; }
-    if (["P", "LI", "H1", "H2", "H3", "H4", "PRE"].includes(node.tagName)) {
-      let text;
-      if (node.tagName === "PRE") {
-        const code = node.querySelector("code");
-        const lang = code && code.className ? code.className.replace("language-", "").split(" ")[0] : "";
-        const codeText = code ? (code.innerText || code.textContent || "") : (node.innerText || node.textContent || "");
-        text = "```" + lang + "\n" + codeText.trim() + "\n```";
+  for (const child of parent.childNodes) {
+    if (child.nodeType === Node.TEXT_NODE) {
+      inline += escapeText(child.data);
+    } else if (child.nodeType === Node.ELEMENT_NODE && !child.matches(EXCLUDE)) {
+      const text = render(child);
+      if (!text) continue;
+      if (child.matches(BLOCK)) {
+        flush();
+        blocks.push(text);
       } else {
-        text = clean(node.innerText || node.textContent || "");
+        inline += text;
       }
-      if (/^H[1-4]$/.test(node.tagName) && text) text = "### " + text;
-      push(text);
-      return;
     }
-    const hasBlock = node.querySelector("p, li, h1, h2, h3, h4, pre, table");
-    if (!hasBlock) {
-      const text = clean(node.innerText || node.textContent || "");
-      // Only take inline-text containers (user bubbles, plain spans).
-      // Skip the huge wrappers that would duplicate everything below them:
-      // those always have block descendants, handled above by recursion.
-      if (text) push(text);
-      return;
-    }
-    Array.from(node.children).forEach(walk);
   }
-  Array.from(main.children).forEach(walk);
-  if (blocks.join("\n\n").length < 20) return [];
-  return [{ role: "unknown", text: blocks.join("\n\n") }];
+  flush();
+  return blocks.join("\n\n");
 }
 
-// --- ChatGPT (first supported site) ---
-// v0.1.2 relied only on data-message-author-role. Real pages in late 2026
-// can show a conversation without that attribute, so v0.1.3 falls back in
-// order: role attribute -> conversation-turn articles -> any article.
-// Fallback turns keep role "unknown" and are labelled "Message" in the
-// export, rather than failing with no file at all.
+function render(node) {
+  switch (node.tagName) {
+    case "BR": return "  \n";
+    case "HR": return "---";
+    case "PRE": return codeMarkdown(node, true);
+    case "CODE": return codeMarkdown(node, false);
+    case "TABLE": return tableMarkdown(node);
+    case "UL": case "OL": return listMarkdown(node);
+  }
+  const text = childrenMarkdown(node);
+  if (!text) return "";
+  // Only suppress speaker headings outside message bodies.
+  if (/^H[1-6]$/.test(node.tagName) && !node.closest(ROLE + ", .markdown") &&
+      /^(你说|ChatGPT 说|You said|ChatGPT said)[:：]$/.test(text)) return "";
+  if (/^H[1-6]$/.test(node.tagName)) return "#".repeat(Number(node.tagName[1])) + " " + text;
+  switch (node.tagName) {
+    case "STRONG": case "B": return "**" + text + "**";
+    case "EM": case "I": return "*" + text + "*";
+    case "DEL": case "S": return "~~" + text + "~~";
+    case "A": return linkMarkdown(node, text);
+    case "BLOCKQUOTE": return text.replace(/^/gm, "> ");
+    default: return text;
+  }
+}
+
 function extractChatGPT() {
-  const d = diagnose();
-  if (d.role > 0) {
-    return messagesFromElements(document.querySelectorAll("[data-message-author-role]"));
-  }
-  if (d.articleTurn > 0) {
-    return messagesFromElements(document.querySelectorAll("article[data-testid^='conversation-turn']"));
-  }
-  if (d.article > 0) {
-    const articles = Array.from(document.querySelectorAll("article")).filter((a) => {
-      const t = clean(a.innerText || a.textContent || "");
-      return t.length > 20 && t.length < 50000;
-    });
-    return messagesFromElements(articles);
-  }
-  return extractMainBlocks();
-}
-
-function extractGeneric() {
-  const candidates = Array.from(document.querySelectorAll("article, [data-testid*='conversation-turn']"));
-  const messages = [];
-  candidates.forEach((el) => {
-    const text = clean(el.innerText || el.textContent || "");
-    if (text.length > 20 && text.length < 20000) {
-      messages.push({ role: "unknown", text });
+  const main = document.querySelector("main");
+  const root = main || document.body;
+  if (!root || root.closest(EXCLUDE)) return [];
+  const turns = [];
+  // Do not treat account pages or the home screen as unlabelled transcripts.
+  const chatPath = /\/(?:c|share)\/[^/]+/.test(location.pathname);
+  if (location.protocol === "https:" && !chatPath &&
+      !root.querySelector(ROLE + ", [data-turn], [data-testid^='conversation-turn-']")) return [];
+  // Walk in DOM order. A role owns its entire subtree. Unlabelled wrappers
+  // containing turns are skipped, but unrelated siblings are still visited.
+  function visit(node) {
+    if (node.matches(EXCLUDE)) return;
+    const role = node.getAttribute("data-message-author-role");
+    const turnRole = node.getAttribute("data-turn");
+    if (role || (node.matches(TURN) && !node.querySelector(ROLE + ", " + TURN))) {
+      const text = render(node);
+      if (text.trim()) turns.push({ role: role || turnRole || "unknown", text });
+      return;
     }
-  });
-  return messages;
-}
-
-function extract() {
-  const host = location.hostname;
-  if (host.includes("chatgpt.com") || host.includes("openai.com")) {
-    return extractChatGPT();
+    for (const child of node.children) visit(child);
   }
-  return extractGeneric();
+  visit(root);
+  if (turns.length || !main || main.querySelector(ROLE + ", " + TURN)) return turns;
+
+  // On unlabelled pages, never guess the author or count individual messages.
+  if (!main.querySelector("div, p, pre, table, li, blockquote, .markdown")) return [];
+  const text = childrenMarkdown(main);
+  return text.trim() ? [{ role: "unknown", text }] : [];
 }
 
 function toMarkdown(messages, title) {
-  // v0.1.7: the exported file contains only the conversation itself.
-  // No plugin credit line and no "this page does not label turns" note
-  // are added, because those are not part of the chat.
-  let md = "# " + (title || "AI Chat Export") + "\n\n";
-  messages.forEach((m) => {
-    const label = m.role === "user" ? "You" : m.role === "assistant" ? "Assistant" : "Message";
-    md += "## " + label + "\n\n" + cleanUiLines(m.text) + "\n\n---\n\n";
-  });
+  let md = "# " + escapeText(title || "AI Chat Export") + "\n\n";
+  for (const {role, text} of messages) {
+    const label = role === "user" ? "You" : role === "assistant" ? "Assistant" : "Message";
+    md += "## " + label + "\n\n" + text + "\n\n---\n\n";
+  }
   return md;
+}
+
+function fileName(title) {
+  const slug = title.normalize("NFC").toLowerCase()
+    .replace(/[^\p{L}\p{N}\p{M}_-]+/gu, "-").replace(/^-+|-+$/g, "");
+  const stem = Array.from(slug).slice(0, 60).join("") || "ai-chat";
+  return (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(stem) ? "_" : "") + stem + ".md";
 }
 
 function download(filename, text) {
@@ -240,17 +192,12 @@ function download(filename, text) {
 }
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
-  if (msg && msg.action === "export") {
-    const messages = extract();
-    if (!messages.length) {
-      const d = diagnose();
-      sendResponse({ ok: false, error: "No conversation turns found on this page. Diagnostic counts — role=" + d.role + ", conversation-turn articles=" + d.articleTurn + ", articles=" + d.article + ", markdown blocks=" + d.markdown + ", main=" + d.main + ", main blocks=" + d.mainBlocks + ". Reload the chat page, scroll to load it, then try again." });
-      return true;
-    }
-    const title = (document.title || "ai-chat").replace(/[^\w\- ]+/g, "").trim() || "ai-chat";
-    const slug = title.toLowerCase().replace(/\s+/g, "-").slice(0, 60);
-    download(slug + ".md", toMarkdown(messages, document.title));
-    sendResponse({ ok: true, count: messages.length });
-    return true;
+  if (msg?.action !== "export") return;
+  const messages = extractChatGPT();
+  if (!messages.length) {
+    sendResponse({ ok: false, error: "No conversation turns found. Open a chat, load the messages and try again." });
+    return;
   }
+  download(fileName(document.title), toMarkdown(messages, document.title));
+  sendResponse({ ok: true, count: messages.length, unlabelled: messages.some(m => m.role === "unknown") });
 });

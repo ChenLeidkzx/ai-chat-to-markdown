@@ -6,11 +6,13 @@ document.getElementById("exportBtn").addEventListener("click", async () => {
     if (!tab || !tab.id) throw new Error("No active tab.");
     const res = await chrome.tabs.sendMessage(tab.id, { action: "export" });
     if (res && res.ok) {
-      status.textContent = "Done — exported " + res.count + " message(s). Check your Downloads folder.";
+      status.textContent = res.unlabelled
+        ? "Download started. Some messages could not be labelled. Check the file before sharing."
+        : "Download started for " + res.count + " loaded message(s).";
     } else {
       status.textContent = (res && res.error) || "Nothing to export on this page.";
     }
   } catch (e) {
-    status.textContent = "Could not reach this page. Reload the chat page once, then try again.";
+    status.textContent = "Open a ChatGPT conversation and reload the tab before trying again.";
   }
 });

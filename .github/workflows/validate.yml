@@ -1,13 +1,21 @@
-name: Validate extension manifest
+name: Validate extension
 
 on:
   push:
     paths:
       - "manifest.json"
+      - "content.js"
+      - "popup.*"
+      - "icons/**"
+      - "tests/**"
       - ".github/workflows/validate.yml"
   pull_request:
     paths:
       - "manifest.json"
+      - "content.js"
+      - "popup.*"
+      - "icons/**"
+      - "tests/**"
       - ".github/workflows/validate.yml"
   workflow_dispatch:
 
@@ -29,6 +37,7 @@ jobs:
 
           manifest = json.loads(Path("manifest.json").read_text(encoding="utf-8"))
           assert manifest.get("manifest_version") == 3, "manifest_version must be 3"
+          assert 0 < len(manifest["description"]) <= 132, "Invalid description length"
           for key in ("default_popup",):
               value = manifest.get("action", {}).get(key)
               if value:
@@ -40,3 +49,15 @@ jobs:
               assert Path(value).is_file(), f"Missing icon: {value}"
           print("Manifest is valid and referenced files exist.")
           PY
+      - name: Check JavaScript syntax
+        run: |
+          node --check content.js
+          node --check popup.js
+          node --check tests/export.js
+      - name: Run export fixtures in Chrome
+        run: |
+          google-chrome --headless --disable-extensions --disable-background-networking \
+            --user-data-dir="$RUNNER_TEMP/export-profile" --dump-dom \
+            "file://$GITHUB_WORKSPACE/tests/export.html" > "$RUNNER_TEMP/results.html"
+          cat "$RUNNER_TEMP/results.html"
+          grep -q '<body data-result="pass">' "$RUNNER_TEMP/results.html"
