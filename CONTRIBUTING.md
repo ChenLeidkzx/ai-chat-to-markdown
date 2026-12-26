@@ -10,12 +10,14 @@ Thanks for helping improve AI Chat to Markdown.
 
 ## Local test (required before a PR)
 
-1. In Chrome, go to `chrome://extensions`, turn on Developer mode, Load unpacked, select this folder.
-2. Open a ChatGPT conversation and export it. Check:
+1. Open `tests/export.html` from the local checkout in Chrome. All cases should pass. The test uses synthetic HTML, mocks popup messages, and captures Markdown before download. It does not access a ChatGPT account. Add a fixture in `tests/export.js` for each extraction bug.
+2. In Chrome, go to `chrome://extensions`, turn on Developer mode, Load unpacked, select this folder.
+3. Open a ChatGPT conversation and export it. Check:
    - User and Assistant messages are in order
    - Code blocks stay as fenced code blocks
-   - No passwords, keys, or personal data appear in the file
-3. If the export is empty, reload the page, scroll to load the conversation, and try again.
+   - Repeated questions, short replies and tables survive export
+   - A synthetic unsent draft stays out of the file. No redaction is applied to sent messages.
+4. If the export is empty, reload the page, scroll to load the conversation, and try again.
 
 ## Code rules
 
