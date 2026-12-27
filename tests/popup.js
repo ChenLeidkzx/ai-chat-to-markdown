@@ -21,6 +21,7 @@ window.addEventListener("load", async () => {
       [{ ok: true, count: 12 }, "download"],
       [{ ok: true, unlabelled: true }, "unlabelled"],
       [{ ok: false }, "empty"],
+      [{ ok: false, streaming: true }, "streaming"],
       [null, "unavailable"]
     ]) {
       window.answer = result;

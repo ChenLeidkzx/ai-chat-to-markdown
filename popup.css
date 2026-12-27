@@ -52,3 +52,5 @@ footer { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 13px;
 .notice { float: left; gap: 5px; color: var(--muted); }
 summary { width: fit-content; margin-left: auto; color: var(--link); cursor: pointer; }
 details p { clear: both; margin: 12px 0 0; font-size: 13px; }
+.secondary { background: var(--paper); color: var(--link); border: 1px solid var(--line); margin-top: 9px; }
+.secondary:hover { background: var(--line); }

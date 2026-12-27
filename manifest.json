@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "AI Chat to Markdown",
-  "version": "0.1.9",
+  "version": "0.2.0",
   "default_locale": "en",
   "description": "__MSG_description__",
   "homepage_url": "https://github.com/ChenLeidkzx/ai-chat-to-markdown",

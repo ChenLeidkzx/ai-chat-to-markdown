@@ -12,7 +12,7 @@ LOCALES = ("en", "zh_CN")
 SIZES = (16, 24, 32, 48, 128)
 FILES = (
     "manifest.json", "content.js", "popup.html", "popup.css", "popup.js",
-    "LICENSE", "PRIVACY.md",
+    "preview.html", "preview.css", "preview.js", "LICENSE", "PRIVACY.md",
     *(f"icons/icon{s}.png" for s in SIZES),
     *(f"_locales/{lang}/messages.json" for lang in LOCALES),
 )
@@ -48,8 +48,9 @@ def validate(files):
               struct.unpack(">II", png[16:24]) == (size, size), f"Bad icon size {size}")
 
     keys = set(re.findall(r"__MSG_(\w+?)__", files["manifest.json"].decode()))
-    keys.update(re.findall(r'data-i18n="(\w+)"', files["popup.html"].decode()))
-    keys.update(re.findall(r'message\("(\w+)"', files["popup.js"].decode()))
+    for page in ("popup", "preview"):
+        keys.update(re.findall(r'data-i18n="(\w+)"', files[page + ".html"].decode()))
+        keys.update(re.findall(r'message\("(\w+)"', files[page + ".js"].decode()))
     for lang in LOCALES:
         catalog = json.loads(files[f"_locales/{lang}/messages.json"])
         check(set(catalog) == keys, f"{lang} missing or unused messages: {set(catalog) ^ keys}")

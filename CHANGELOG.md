@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0 — Review before sharing
+- Keep one-click downloads and add an optional local Markdown editor with rename, copy and save. No new site access or extension permissions.
+- Wait for recognized streaming responses to finish. Preserve multiline prompts, highlighted code lines, and KaTeX source when available. Skip more hidden content.
+- Test the built ZIP in Chrome for Testing using a real toolbar popup, extension messaging and file downloads against offline fixtures.
+
 ## 0.1.9 — Chrome packaging and privacy
 - Add English and Simplified Chinese popup messages, local privacy details, accessible status feedback and a dark theme.
 - Add multi-size toolbar and extension icons. Keep the ChatGPT-only scope and existing export format.

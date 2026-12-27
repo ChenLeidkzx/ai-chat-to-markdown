@@ -20,7 +20,8 @@ def run(directory, page):
     result = subprocess.run(command, capture_output=True, text=True, timeout=50)
     if result.returncode or 'data-result="pass"' not in result.stdout:
         raise RuntimeError(result.stdout + result.stderr[-1600:])
-    print(f"PASS {page.name}")
+    count = result.stdout.count("PASS ")
+    print(f"PASS {page.name}" + (f" ({count} cases)" if count else ""))
 
 
 def check(directory):
