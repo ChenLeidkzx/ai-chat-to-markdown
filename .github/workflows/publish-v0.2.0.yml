@@ -7,7 +7,7 @@ concurrency: publish-ai-chat-to-markdown-v0.2.0
 
 jobs:
   release:
-    if: github.event.created == true && github.repository == 'ChenLeidkzx/ai-chat-to-markdown' && github.ref == 'refs/heads/release/publish-v0.2.0-e7e1f51'
+    if: github.event.before == '995fcca2cd9cb7629e32fdf7087d81a1752ea966' && github.repository == 'ChenLeidkzx/ai-chat-to-markdown' && github.ref == 'refs/heads/release/publish-v0.2.0-e7e1f51'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -23,10 +23,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq '.object.sha')" = "$TARGET"
-          test "$(gh api "repos/$GH_REPO/git/matching-refs/tags/v0.2.0" --jq 'length')" = 0
+          gh api "repos/$GH_REPO/git/ref/heads/main" | jq -e --arg expected "$TARGET" '.object.sha == $expected'
+          gh api "repos/$GH_REPO/git/matching-refs/tags/v0.2.0" | jq -e 'length == 0'
           for item in "$PACKAGE" "$PACKAGE.sha256"; do
-            gh api "repos/$GH_REPO/contents/downloads/$item?ref=$TARGET" -H 'Accept: application/vnd.github.raw+json' > "$item"
+            curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 --connect-timeout 10 --max-time 35 \
+              "https://raw.githubusercontent.com/$GH_REPO/$TARGET/downloads/$item" -o "$item"
           done
           echo "ae3dd8e355470b0a911b4d3d88aacf51f762416bc1ec60166e1c09664723fd4b  $PACKAGE" | sha256sum --check -
           echo "0a6e74f9d959b3b646b9a6ce233d62ecb696090328156e32d5b2e33090eb4516  $PACKAGE.sha256" | sha256sum --check -
@@ -74,7 +75,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(gh api "repos/$GH_REPO/git/ref/tags/v0.2.0" --jq '.object.sha')" = "$TARGET"
+          gh api "repos/$GH_REPO/git/ref/tags/v0.2.0" | jq -e --arg expected "$TARGET" '.object.sha == $expected'
           for item in "$PACKAGE" "$PACKAGE.sha256"; do
             curl --connect-timeout 10 --max-time 35 --proto '=https' --proto-redir '=https' -fsSL --retry 4 --retry-all-errors \
               "https://github.com/$GH_REPO/releases/download/v0.2.0/$item" -o "$item.public"
