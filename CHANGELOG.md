@@ -2,9 +2,11 @@
 
 [正式版本与安装包](https://github.com/ChenLeidkzx/ai-chat-to-markdown/releases) · [手动更新](docs/USAGE.md#更新与卸载)
 
-## 0.3.0 — 开发中 · Unreleased
+## 0.3.0 — 新版编辑器 · 2027-01-01
 
-- 重画图标。预览页可以直接点文件名改名，复制和下载放在正文上方。
+[下载 ZIP](https://github.com/ChenLeidkzx/ai-chat-to-markdown/releases/download/v0.3.0/ai-chat-to-markdown-v0.3.0.zip) · [SHA-256](https://github.com/ChenLeidkzx/ai-chat-to-markdown/releases/download/v0.3.0/ai-chat-to-markdown-v0.3.0.zip.sha256) · [发布说明](https://github.com/ChenLeidkzx/ai-chat-to-markdown/releases/tag/v0.3.0)
+
+- 重画图标，统一弹窗和编辑器的深浅主题。点击文件名或铅笔图标改名，复制和下载按钮移到正文上方。
 - 源码安装时选择 `extension/`。已发布的 ZIP 仍可直接解压安装。
 - A shared light and dark theme for the popup and editor. Edit the filename in place. No new permissions.
 
