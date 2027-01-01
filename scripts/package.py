@@ -11,8 +11,8 @@ DIST = ROOT / "dist"
 LOCALES = ("en", "zh_CN")
 SIZES = (16, 24, 32, 48, 128)
 FILES = (
-    "manifest.json", "content.js", "popup.html", "popup.css", "popup.js",
-    "preview.html", "preview.css", "preview.js", "LICENSE", "PRIVACY.md",
+    "manifest.json", "content.js", "popup.html", "ui.css", "popup.js",
+    "preview.html", "preview.js",
     *(f"icons/icon{s}.png" for s in SIZES),
     *(f"_locales/{lang}/messages.json" for lang in LOCALES),
 )
@@ -63,7 +63,9 @@ def validate(files):
 
 
 def build():
-    files = {name: (ROOT / name).read_bytes() for name in FILES}
+    files = {name: (ROOT / "extension" / name).read_bytes() for name in FILES}
+    for name in ("LICENSE", "PRIVACY.md"):
+        files[name] = (ROOT / name).read_bytes()
     version = validate(files)
     DIST.mkdir(exist_ok=True)
     target = DIST / f"ai-chat-to-markdown-v{version}.zip"
@@ -75,7 +77,7 @@ def build():
             entry.external_attr = 0o100644 << 16
             archive.writestr(entry, data)
     with ZipFile(target) as archive:
-        check(archive.namelist() == list(FILES) and archive.testzip() is None,
+        check(archive.namelist() == list(files) and archive.testzip() is None,
               "ZIP contents failed verification")
     digest = sha256(target.read_bytes()).hexdigest()
     line = f"{digest}  {target.name}\n"

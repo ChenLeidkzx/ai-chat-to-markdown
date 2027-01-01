@@ -1,6 +1,6 @@
 # AI Chat to Markdown 隐私政策 / Privacy Policy
 
-适用于 v0.2.0 · 更新于 2026-12-27 · [English](#english)
+适用于 v0.2.0 和 v0.3.0 · 更新于 2027-01-01 · [English](#english)
 
 本项目是独立的开源 Chrome 扩展，与 Google 和 OpenAI 没有隶属关系。它的用途是把当前 ChatGPT 对话保存为本地 Markdown 文件。
 
@@ -21,7 +21,7 @@ Chrome 会在 `https://chatgpt.com/*` 和 `https://chat.openai.com/*` 页面加�
 
 ## English
 
-Applies to v0.2.0 · Updated 2026-12-27
+Applies to v0.2.0 and v0.3.0 · Updated 2027-01-01
 
 AI Chat to Markdown is an independent open-source Chrome extension. It is unaffiliated with Google and OpenAI. Its purpose is to save the current ChatGPT conversation as a local Markdown file.
 

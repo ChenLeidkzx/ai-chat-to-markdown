@@ -9,7 +9,7 @@ import { setTimeout as delay } from "node:timers/promises";
 
 const executable = process.env.CHROME_FOR_TESTING || process.env.CHROME;
 assert(executable, "Set CHROME_FOR_TESTING or CHROME to the browser executable");
-const { version } = JSON.parse(readFileSync("manifest.json"));
+const { version } = JSON.parse(readFileSync("extension/manifest.json"));
 const locale = process.env.TEST_LOCALE || "en-US";
 const capture = process.env.CAPTURE_DIR;
 const directory = mkdtempSync(join(tmpdir(), "markdown-test-"));
@@ -174,10 +174,14 @@ async function run() {
   assert.equal(await evaluate(view, "location.href"), "chrome-extension://" + id + "/preview.html");
   assert.deepEqual(readdirSync(downloads), [name]);
   console.log("PASS local preview matches direct export");
+  await view("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  assert(await evaluate(view, `document.querySelector("#filename").scrollWidth <= document.querySelector("#filename").clientWidth + 1`));
+  await evaluate(view, 'document.querySelector(".name svg").dispatchEvent(new MouseEvent("click", {bubbles:true}))');
+  assert.equal(await evaluate(view, "document.activeElement.id"), "filename");
+  await evaluate(view, "document.activeElement.blur()");
   if (capture) {
     const language = await evaluate(view, "chrome.i18n.getUILanguage()");
     console.log("Preview language:", language);
-    await view("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
     await evaluate(view, "document.fonts.ready.then(() => true)");
     mkdirSync(capture, { recursive: true });
     for (const theme of ["light", "dark"]) {
@@ -186,6 +190,19 @@ async function run() {
       writeFileSync(join(capture, language + "-" + theme + ".png"), Buffer.from(shot.data, "base64"));
     }
   }
+  for (const width of [320, 701]) {
+    await view("Emulation.setDeviceMetricsOverride", { width, height: 740, deviceScaleFactor: 1, mobile: false });
+    assert(await evaluate(view, `(() => {
+      const field = document.querySelector("#filename");
+      const before = field.value;
+      field.value = "文件名".repeat(20);
+      const fits = document.documentElement.scrollWidth <= innerWidth &&
+        field.getBoundingClientRect().right <= document.querySelector(".name").getBoundingClientRect().right;
+      field.value = before;
+      return fits;
+    })()`), "Filename or toolbar overflow at " + width);
+  }
+  console.log("PASS filename editing and responsive layout");
   // Test the payload without modifying the user's clipboard.
   await evaluate(view, 'navigator.clipboard.writeText = async text => { window.copied = text; }; document.querySelector("#copy").click()');
   assert.equal(await evaluate(view, "window.copied"), text);
