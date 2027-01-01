@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Chat to Markdown</title>
+  <link rel="stylesheet" href="preview.css">
+  <script src="preview.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="wrap brand">
+      <img src="icons/icon48.png" width="32" height="32" alt="">
+      <strong>AI Chat to Markdown</strong>
+      <span class="private"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg><span data-i18n="local"></span></span>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="controls">
+      <h1 data-i18n="previewTitle"></h1>
+      <p data-i18n="editInfo"></p>
+      <label for="filename" data-i18n="filename"></label>
+      <div class="name"><input id="filename" dir="auto" autocomplete="off" maxlength="60" spellcheck="false" disabled><span>.md</span></div>
+      <button id="save" disabled><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span data-i18n="save"></span></button>
+      <button id="copy" disabled><svg viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4q0-1-1-1H4Q3 3 3 4v10q0 1 1 1h1"/></svg><span data-i18n="copy"></span></button>
+      <p id="notice" hidden data-i18n="unknown"></p>
+      <p id="status" role="status" aria-live="polite"></p>
+      <div class="note"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.1"/></svg><span data-i18n="temporary"></span></div>
+    </section>
+    <section class="sheet">
+      <div class="bar">
+        <svg viewBox="0 0 24 24"><path d="M6 2h8l5 5v15H5V2zM14 2v6h5M9 13h6m-6 4h4"/></svg>
+        <label for="markdown" data-i18n="source"></label><span id="stats"></span>
+      </div>
+      <textarea disabled id="markdown" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off"></textarea>
+    </section>
+  </main>
+</body>
+</html>

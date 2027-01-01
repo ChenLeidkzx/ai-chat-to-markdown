@@ -1,27 +1,27 @@
 # Contributing
 
-Thanks for helping improve AI Chat to Markdown.
+欢迎使用中文或英文反馈问题。请使用虚构对话，避免在公开内容中透露个人信息。安全问题请参阅 [SECURITY.md](SECURITY.md)。
 
-## How to contribute, in order
+Use Chinese or English. Discuss larger changes in an issue first. For bug reports include your extension version, Chrome version, page language, synthetic reproduction steps and expected Markdown. Keep one purpose per pull request.
 
-1. Open an Issue first for anything bigger than a typo: what site, what went wrong, what you expected.
-2. Fork the repo, make a small focused change, and open a Pull Request.
-3. Keep each PR to one thing: one site adapter, one bug fix, or one UX improvement.
+## Local checks
 
-## Local test (required before a PR)
+Run from the repository root with Python 3.9+, Node.js 18+ and Chrome. No package installation or API key is needed.
 
-1. Open `tests/export.html` from the local checkout in Chrome. All cases should pass. The test uses synthetic HTML, mocks popup messages, and captures Markdown before download. It does not access a ChatGPT account. Add a fixture in `tests/export.js` for each extraction bug.
-2. In Chrome, go to `chrome://extensions`, turn on Developer mode, Load unpacked, select this folder.
-3. Open a ChatGPT conversation and export it. Check:
-   - User and Assistant messages are in order
-   - Code blocks stay as fenced code blocks
-   - Repeated questions, short replies and tables survive export
-   - A synthetic unsent draft stays out of the file. No redaction is applied to sent messages.
-4. If the export is empty, reload the page, scroll to load the conversation, and try again.
+```sh
+node --check content.js
+node --check popup.js
+node --check preview.js
+python3 scripts/package.py
+python3 tests/browser.py
+CHROME_FOR_TESTING='/path/to/chrome' node tests/e2e.mjs
+```
 
-## Code rules
+Set the `CHROME` environment variable to the Chrome executable path if it is not discovered automatically. The browser runner uses temporary profiles and unpacks the ZIP. It loads synthetic pages and mocks Chrome APIs. It does not access a ChatGPT account or make a real download. You can also open `tests/export.html` directly in Chrome to inspect individual export cases.
 
-- No new permission unless you explain why it is needed in the PR.
-- No network requests, no analytics, no API keys. Everything stays in the browser tab.
-- Keep the ChatGPT adapter working before adding a new site. New sites go in their own adapter, not by breaking the existing one.
-- English for code comments and user-facing text, so the project stays readable internationally.
+The separate `tests/e2e.mjs` runner requires a recent Chrome build with the DevTools Extensions domain (tested on Chrome 159), Node.js and unzip. It uses an isolated temporary profile, a private debugging pipe and an offline synthetic conversation. It opens the real toolbar popup and checks actual downloaded files. Clipboard writes are stubbed to avoid replacing clipboard contents. Set `TEST_LOCALE=zh-CN` or `en-US` and `CAPTURE_DIR=docs/store` to capture the localized editor in both themes using a fictional sample. Never use personal conversations or profiles.
+
+- Add a case to `tests/export.js` for extraction changes. Use `tests/popup.js` for popup behavior.
+- Keep popup text in both `_locales/en` and `_locales/zh_CN`. Open `scripts/icons.html` in Chrome to regenerate PNG icons from the vector paths.
+- Keep runtime code local. Explain any new site access or permission in the PR, and review the packaging checks, README and privacy disclosures.
+- Before a release, follow [the manual verification checklist](docs/RELEASING.md). Report any untested steps explicitly.

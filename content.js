@@ -1,29 +1,57 @@
 // Read the loaded conversation only on a popup request. Never modify the source DOM.
 const ROLE = "[data-message-author-role]";
-const TURN = "article, [data-testid^='conversation-turn-'], [data-turn='user'], [data-turn='assistant']";
+const TURN = "article, [data-turn='user'], [data-turn='assistant']";
 const EXCLUDE = [
   "button", "nav", "form", "input", "textarea", "select", "aside", "header", "footer",
   "script", "style", "noscript", "template", "svg", "dialog", "iframe",
+  "[role='dialog']", "[role='alertdialog']", "[role='menu']", "[aria-modal='true']",
   "[contenteditable]:not([contenteditable='false'])", "#prompt-textarea",
   "[role='textbox']", "[role='navigation']", "[role='toolbar']", "[role='button']",
   "[role='status']", "[data-testid='composer']", "[data-testid='conversation-turn-actions']",
   ".hidden", "[hidden]", "[inert]", "[aria-hidden='true']", ".sr-only"
 ].join(", ");
 
+function excluded(node) {
+  if (node.matches(EXCLUDE)) return true;
+  const style = getComputedStyle(node);
+  return style.display === "none" || style.visibility === "hidden" ||
+    style.contentVisibility === "hidden";
+}
+
+// A nested code or math source may itself be inside an excluded editor.
+function excludedWithin(node, container) {
+  for (let current = node; current !== container; current = current.parentElement) {
+    if (excluded(current)) return true;
+  }
+  return false;
+}
+
 function literal(node) {
   if (node.tagName === "BR") return "\n";
-  return Array.from(node.childNodes, child => {
-    if (child.nodeType === Node.TEXT_NODE) return child.data;
-    if (child.nodeType !== Node.ELEMENT_NODE || child.matches(EXCLUDE)) return "";
-    return literal(child);
-  }).join("");
+  let text = "";
+  let previousLine = false;
+  for (const child of node.childNodes) {
+    if (child.nodeType === Node.TEXT_NODE) {
+      text += child.data;
+      previousLine = false;
+    } else if (child.nodeType === Node.ELEMENT_NODE && !excluded(child)) {
+      // Some highlighters represent lines as siblings without newline text.
+      const line = child.matches("div, span.line, .cm-line");
+      if (line && previousLine) text += "\n";
+      text += literal(child);
+      previousLine = line;
+    }
+  }
+  return text;
 }
 
 // Code is literal. Do not run prose cleanup or UI text filters on its contents.
 function codeMarkdown(node, block) {
-  const code = block ? node.querySelector("code") || node : node;
-  if (code.closest(EXCLUDE)) return "";
-  const value = literal(code);
+  const parts = block ? Array.from(node.querySelectorAll("code"))
+    .filter(part => !excludedWithin(part, node)) : [];
+  const code = parts[0] || node;
+  const value = parts.length > 1 ? literal(node) : literal(code);
+  if (!value) return "";
   const runs = value.match(/`+/g) || [];
   const length = runs.reduce((n, run) => Math.max(n, run.length + 1), block ? 3 : 1);
   const fence = "`".repeat(length);
@@ -38,9 +66,9 @@ function codeMarkdown(node, block) {
 
 function tableMarkdown(table) {
   const rows = Array.from(table.rows)
-    .filter(row => !row.closest(EXCLUDE))
+    .filter(row => !excludedWithin(row, table))
     .map(row => Array.from(row.cells, cell => {
-      if (cell.matches(EXCLUDE)) return "";
+      if (excluded(cell)) return "";
       return childrenMarkdown(cell).trim().replace(/\|/g, "\\|").replace(/\n+/g, "<br>");
     })).filter(row => row.length);
   if (!rows.length) return "";
@@ -56,7 +84,7 @@ function listMarkdown(node) {
   let number = node.start;
   const items = [];
   for (const item of node.children) {
-    if (item.tagName !== "LI" || item.matches(EXCLUDE)) continue;
+    if (item.tagName !== "LI" || excluded(item)) continue;
     if (item.hasAttribute("value")) number = item.value;
     const marker = node.tagName === "OL" ? number++ + ". " : "- ";
     const body = childrenMarkdown(item).trim();
@@ -73,7 +101,7 @@ function linkMarkdown(node, label) {
   return "[" + label + "](" + url + ")";
 }
 
-const BLOCK = "div, section, article, p, h1, h2, h3, h4, h5, h6, pre, table, ul, ol, blockquote, hr, figure";
+const BLOCK = "div, section, article, p, h1, h2, h3, h4, h5, h6, pre, table, ul, ol, blockquote, hr, figure, .katex-display";
 function escapeText(text) {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;")
     .replace(/([\\`*\[\]])/g, "\\$1");
@@ -91,8 +119,11 @@ function childrenMarkdown(parent) {
   }
   for (const child of parent.childNodes) {
     if (child.nodeType === Node.TEXT_NODE) {
-      inline += escapeText(child.data);
-    } else if (child.nodeType === Node.ELEMENT_NODE && !child.matches(EXCLUDE)) {
+      const text = escapeText(child.data);
+      const preserveLines = parent.matches(".whitespace-pre-wrap, .whitespace-pre-line") ||
+        ["pre-wrap", "pre-line"].includes(parent.style?.whiteSpace);
+      inline += preserveLines ? text.replace(/([^\n])\n(?=[^\n])/g, "$1  \n") : text;
+    } else if (child.nodeType === Node.ELEMENT_NODE && !excluded(child)) {
       const text = render(child);
       if (!text) continue;
       if (child.matches(BLOCK)) {
@@ -108,6 +139,16 @@ function childrenMarkdown(parent) {
 }
 
 function render(node) {
+  // KaTeX includes both a visual representation and an accessible MathML
+  // tree. Keep the original TeX once when the renderer supplies it.
+  if (node.matches(".katex, .katex-display")) {
+    const source = node.querySelector("annotation[encoding='application/x-tex']");
+    // Browsers hide the annotation itself. Still check the surrounding tree.
+    if (source && !source.matches(EXCLUDE) && !excludedWithin(source.parentElement, node)) {
+      const tex = literal(source).trim();
+      if (tex) return node.matches(".katex-display") ? "$$\n" + tex + "\n$$" : "$" + tex + "$";
+    }
+  }
   switch (node.tagName) {
     case "BR": return "  \n";
     case "HR": return "---";
@@ -140,19 +181,24 @@ function extractChatGPT() {
   // Do not treat account pages or the home screen as unlabelled transcripts.
   const chatPath = /\/(?:c|share)\/[^/]+/.test(location.pathname);
   if (location.protocol === "https:" && !chatPath &&
-      !root.querySelector(ROLE + ", [data-turn], [data-testid^='conversation-turn-']")) return [];
-  // Walk in DOM order. A role owns its entire subtree. Unlabelled wrappers
-  // containing turns are skipped, but unrelated siblings are still visited.
+      !root.querySelector(ROLE + ", [data-turn='user'], [data-turn='assistant']") &&
+      !Array.from(root.querySelectorAll("[data-testid^='conversation-turn-']"))
+        .some(node => /^conversation-turn-\d+$/.test(node.dataset.testid))) return [];
+  // Only an actual nested message can supersede a wrapper. In particular,
+  // "conversation-turn-actions" is a control rather than another turn.
   function visit(node) {
-    if (node.matches(EXCLUDE)) return;
+    if (excluded(node)) return;
     const role = node.getAttribute("data-message-author-role");
     const turnRole = node.getAttribute("data-turn");
-    if (role || (node.matches(TURN) && !node.querySelector(ROLE + ", " + TURN))) {
-      const text = render(node);
-      if (text.trim()) turns.push({ role: role || turnRole || "unknown", text });
-      return;
+    if (!role && !(turnRole && !node.querySelector(ROLE))) {
+      const before = turns.length;
+      for (const child of node.children) visit(child);
+      if (before !== turns.length) return;
     }
-    for (const child of node.children) visit(child);
+    if (!role && !node.matches(TURN) && !/^conversation-turn-\d+$/.test(node.dataset?.testid)) return;
+    const text = render(node);
+    const author = role || turnRole;
+    if (text.trim()) turns.push({ role: ["user", "assistant"].includes(author) ? author : "unknown", text });
   }
   visit(root);
   if (turns.length || !main || main.querySelector(ROLE + ", " + TURN)) return turns;
@@ -192,12 +238,24 @@ function download(filename, text) {
 }
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
-  if (msg?.action !== "export") return;
-  const messages = extractChatGPT();
-  if (!messages.length) {
-    sendResponse({ ok: false, error: "No conversation turns found. Open a chat, load the messages and try again." });
+  if (msg?.action !== "export" && msg?.action !== "preview") return;
+  const generating = document.querySelectorAll("[data-testid='stop-button'], .result-streaming");
+  if (Array.from(generating).some(el => el.checkVisibility?.({ visibilityProperty: true }) ?? !excluded(el))) {
+    sendResponse({ ok: false, streaming: true });
     return;
   }
-  download(fileName(document.title), toMarkdown(messages, document.title));
-  sendResponse({ ok: true, count: messages.length, unlabelled: messages.some(m => m.role === "unknown") });
+  const messages = extractChatGPT();
+  if (!messages.length) {
+    sendResponse({ ok: false });
+    return;
+  }
+  const filename = fileName(document.title);
+  const markdown = toMarkdown(messages, document.title);
+  const result = { ok: true, count: messages.length, unlabelled: messages.some(m => m.role === "unknown") };
+  if (msg.action === "preview") {
+    sendResponse({ ...result, filename, markdown });
+  } else {
+    download(filename, markdown);
+    sendResponse(result);
+  }
 });

@@ -1,4 +1,24 @@
-# Changelog
+# Changelog · 更新记录
+
+版本号对应扩展清单。[正式发布记录](https://github.com/ChenLeidkzx/ai-chat-to-markdown/releases)与开发分支可能不同。手动安装的用户请按[更新教程](docs/USAGE.md#更新与卸载)操作。
+
+| 版本 | 主要变化 |
+| --- | --- |
+| 0.2.0 | 新增本地预览、编辑、改名和复制。识别到回复仍在生成时会提醒等待。改善多行提问、代码和公式导出。 |
+| 0.1.9 | 新增中英文界面、深色模式、隐私说明、多尺寸图标和可校验的扩展包。 |
+| 0.1.8 | 改进短句、重复消息、列表、表格与代码的保留，限定为 ChatGPT 页面。 |
+
+[下载 v0.2.0](downloads/ai-chat-to-markdown-v0.2.0.zip?raw=true) · [校验值](downloads/ai-chat-to-markdown-v0.2.0.zip.sha256)
+
+## 0.2.0 — Review before sharing
+- Keep one-click downloads and add an optional local Markdown editor with rename, copy and save. No new site access or extension permissions.
+- Wait for recognized streaming responses to finish. Preserve multiline prompts, highlighted code lines, and KaTeX source when available. Skip more hidden content.
+- Test the built ZIP in Chrome for Testing using a real toolbar popup, extension messaging and file downloads against offline fixtures.
+
+## 0.1.9 — Chrome packaging and privacy
+- Add English and Simplified Chinese popup messages, local privacy details, accessible status feedback and a dark theme.
+- Add multi-size toolbar and extension icons. Keep the ChatGPT-only scope and existing export format.
+- Document data handling, support and release checks. Build reproducible ZIPs with a root manifest and SHA-256 checksums.
 
 ## 0.1.8 — ChatGPT export fidelity
 - Preserve repeated and short turns in page order, including mixed and missing role labels. Warn in the popup if authors could not be identified.

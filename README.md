@@ -1,70 +1,61 @@
 # AI Chat to Markdown
 
-一键把你自己的 AI 对话导出成干净的 Markdown 文件，在浏览器本地完成提取和转换。
+把当前 ChatGPT 对话保存为 Markdown。可以一键下载，也可以先在本地删改副本，确认后再分享。
 
-扩展从你当前打开的受支持对话页面读取内容，并下载 `.md` 文件。扩展本身不上传对话、不调用 AI API、不收集分析数据。使用时仍需访问并登录相应的 AI 网站；该网站自身的数据处理不受本扩展控制。
+**[下载 v0.2.0 安装包](downloads/ai-chat-to-markdown-v0.2.0.zip?raw=true)**　·　[安装与使用教程](docs/USAGE.md)　·　[版本记录](CHANGELOG.md)　·　[反馈问题](https://github.com/ChenLeidkzx/ai-chat-to-markdown/issues/new/choose)　·　[English](#english)
 
-## 当前功能（v0.1.8）
+[![Validate extension](https://github.com/ChenLeidkzx/ai-chat-to-markdown/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/ChenLeidkzx/ai-chat-to-markdown/actions/workflows/validate.yml)
+[MIT License](LICENSE) · [隐私政策](PRIVACY.md) · [SHA-256 校验值](downloads/ai-chat-to-markdown-v0.2.0.zip.sha256) · [GitHub Releases](https://github.com/ChenLeidkzx/ai-chat-to-markdown/releases)
 
-- 从 ChatGPT 对话导出 Markdown
-- 按页面顺序保留重复提问、简短回答和同一条回复中的多个正文段落
-- 将常见表格、列表、标题、引用、链接、行内代码和代码块转换为 Markdown
-- 用对话标题生成文件名，支持中文，例如 `旅行计划.md`
-- 跳过可识别的输入框、编辑区、按钮、工具栏和隐藏分支
-- 对话页面加载后，提取和转换无需额外网络请求
+支持桌面版 Chrome、中文和英文界面、浅色和深色主题。只转换当前页面已加载的消息，无需 API 密钥，扩展不上传聊天内容。
 
-> v0.1.8 仅匹配 ChatGPT。此版本移除了 Gemini 和 Claude 未经验证的通用提取逻辑。
+![使用虚构骑行对话展示实际的 Markdown 编辑页](docs/store/zh-CN-light.png)
 
-## 浏览器与权限
+预览页显示 Markdown 源码。修改副本不会改变原对话，关闭或刷新预览前请先保存。
 
-- 当前安装和手工验证流程以 Chrome 为准；其他 Chromium 浏览器可能兼容，但尚未承诺支持范围。
-- 扩展使用 Manifest V3。
-- 内容脚本仅匹配 `https://chatgpt.com/*` 和 `https://chat.openai.com/*`。
-- 点击导出后，弹窗向当前标签页的内容脚本发送请求。无需另行申请 `activeTab`、下载或存储权限。
-- 扩展读取当前匹配页面中可见/已加载的对话 DOM；页面尚未加载的历史内容可能无法导出。请检查导出文件再分享，文件可能包含敏感对话内容。
+## 安装与使用
 
-## 安装（Chrome 开发者模式）
+1. 下载页面顶部的扩展 ZIP，解压到准备长期保留的文件夹。若浏览器打开文件详情页，点击 **Download raw file**。
+2. 打开 `chrome://extensions`，启用**开发者模式**，点击**加载已解压的扩展程序**，选择直接包含 `manifest.json` 的目录。
+3. 打开 ChatGPT 对话，等待需要的消息加载。如果页面在安装前已经打开，请刷新一次。
+4. 点击扩展图标，选择**导出为 Markdown**直接下载，或选**预览与编辑**在本地新标签页中修改副本。默认文件名来自对话标题，支持中文。
+5. 预览时检查正文、文件名和链接。选择**下载 Markdown**保存本地文件，或选**复制 Markdown**写入剪贴板。若页面仍在生成回复，请等待结束后重试。
 
-1. 在仓库首页点 **Code** → **Download ZIP** 并解压。
-2. 打开 `chrome://extensions`，启用 **开发者模式**。
-3. 点击 **加载未打包的扩展程序**，选择包含 `manifest.json` 的目录。
-4. 打开支持网站上的对话，点击扩展图标，再点 **Export to Markdown**。
-5. 导出的 Markdown 文件会保存到浏览器默认下载位置。
+更新本地安装时，请用新版替换原目录内容，在扩展管理页点击重新加载，再刷新对话页。源码安装不会通过 Chrome 应用商店自动更新。
 
-如果提示 “No conversation turns found”，刷新对话页，等待内容加载并滚动到需要导出的区域后重试。动态页面结构变化可能暂时影响提取。
+## 导出范围
 
-## 当前限制
+| 内容 | 处理方式 |
+| --- | --- |
+| 对话 | 按页面顺序保留短句、重复提问和多段回复。识别出的发言人标为 `You` 或 `Assistant`。 |
+| 格式 | 支持常见标题、列表、引用、表格、链接、行内代码和围栏代码块。KaTeX 提供原始 TeX 时可导出公式。 |
+| 缺少角色标记 | 使用 `Message` 标题并在弹窗提示。部分消息可能合并，也可能混入界面文字。 |
+| 长对话和附件 | 已被页面卸载的历史消息可能缺失。图片、附件和语音不保证导出。 |
 
-- 无法识别作者时，文件使用 `Message` 标题，弹窗会提示检查。没有分轮标记时，扩展可能将多条消息合并为一段，也可能保留界面文字。
-- 仅导出仍在页面结构中的内容。超长对话可能缺少页面已卸载的历史消息。
-- 图片、附件、语音等非文本内容不保证导出；请检查生成的文件。
-- 页面 DOM 更新可能需要调整适配逻辑。
+## 权限与隐私
 
-## 计划
+扩展使用 Manifest V3，内容脚本只匹配 `https://chatgpt.com/*` 和 `https://chat.openai.com/*`。Chrome 会在这些页面加载脚本。点击导出或预览后，脚本读取当前页面的标题和已加载的对话，在浏览器中生成文件。
 
-- 验证并完善 Gemini、Claude 适配
-- 自定义文件名和时间戳
-- 只导出选中的消息
-- Chrome Web Store 发布
+扩展没有后台采集、遥测或远程代码。**分享前请检查文件名、正文和链接**，扩展不会自动脱敏。详见[隐私政策](PRIVACY.md)。
 
-## 隐私
+## 参与项目
 
-本扩展不包含用于上传对话、遥测或分析的网络请求代码。它会在用户操作时从当前匹配的 AI 网站页面读取对话并在本地生成文件。浏览器访问 AI 网站产生的数据传输由该网站负责；不要将含敏感信息的导出文件公开分享。
+请用虚构示例[报告问题或提出建议](https://github.com/ChenLeidkzx/ai-chat-to-markdown/issues/new/choose)。漏洞请按[安全政策](SECURITY.md)私下报告。开发、测试与打包请参阅[贡献指南](CONTRIBUTING.md)和[发布检查表](docs/RELEASING.md)。
 
-## 参与贡献
-
-请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md)。安全问题请参阅 [SECURITY.md](SECURITY.md)。
-
-## 开源协议
-
-MIT，见 [LICENSE](LICENSE)。
-
----
+这是独立的开源扩展，与 Google 和 OpenAI 没有隶属关系。代码按 [MIT 许可证](LICENSE)发布。
 
 ## English
 
-Export your own AI conversations to Markdown in your browser. The extension reads the currently open supported conversation page and creates a local file. It does not upload conversations or make AI API calls. You still need to access and sign in to the AI website; its own data practices are outside this extension's control.
+Save loaded ChatGPT messages as a local Markdown file in Chrome. No API key is needed. This independent extension is unaffiliated with Google and OpenAI.
 
-Version 0.1.8 uses Manifest V3 and runs only on chatgpt.com and chat.openai.com. The experimental Gemini and Claude matches have been removed. Repeated turns and short messages are preserved. Unlabelled content may be combined under a single `Message` heading. Export depends on content loaded in the page; images, attachments, and audio are not guaranteed to be included. Review exported files before sharing.
+**[Download v0.2.0 for Chrome](downloads/ai-chat-to-markdown-v0.2.0.zip?raw=true)** · [Checksum](downloads/ai-chat-to-markdown-v0.2.0.zip.sha256) · [Changelog](CHANGELOG.md)
 
-Install from source: download and unzip this repository, open `chrome://extensions`, enable Developer mode, choose **Load unpacked**, and select the folder containing `manifest.json`.
+Extract the ZIP to a permanent folder, then open `chrome://extensions`. Enable **Developer mode**, select **Load unpacked**, and choose the directory containing `manifest.json`. Reload existing ChatGPT tabs. Open a conversation and select **Export to Markdown** in the popup. Keep the directory in place and reload the extension after manual updates.
+
+**Preview and edit.** Open a local Markdown editor from the popup to remove sensitive text, rename the file, copy Markdown or download an edited copy. The source chat stays unchanged. Save your changes before closing or refreshing the tab.
+
+![Local preview with sample data](docs/store/en-US-dark.png)
+
+**Scope.** Headings, lists, tables, quotes, links and code blocks are supported. Older messages unloaded by the page may be missing. Unlabelled turns may be grouped as `Message`. Check the output for omitted attachments, interface text or sensitive information before sharing.
+
+**Privacy.** Content scripts match only chatgpt.com and chat.openai.com over HTTPS. Export and preview read the loaded conversation and title on request. Conversion stays in the browser. No analytics or uploads. Read the [privacy policy](PRIVACY.md#english), [contributing guide](CONTRIBUTING.md) and [security policy](SECURITY.md).
