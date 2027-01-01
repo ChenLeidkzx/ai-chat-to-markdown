@@ -29,6 +29,13 @@ jobs:
           cmp "$RUNNER_TEMP/first.zip" dist/*.zip
           cd dist
           sha256sum --check *.sha256
+      - name: Compare the public download with the tested build
+        run: |
+          version=$(node -p "require('./manifest.json').version")
+          package="ai-chat-to-markdown-v$version.zip"
+          cmp "dist/$package" "downloads/$package"
+          cmp "dist/$package.sha256" "downloads/$package.sha256"
+          grep -Fq "(downloads/$package?raw=true)" README.md
       - name: Test the packaged extension with synthetic Chrome fixtures
         run: python3 tests/browser.py
       - name: Install the ZIP and verify toolbar, preview and downloads in Chrome

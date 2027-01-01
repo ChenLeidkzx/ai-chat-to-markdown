@@ -1,17 +1,21 @@
 # AI Chat to Markdown
 
-[![Validate extension](https://github.com/ChenLeidkzx/ai-chat-to-markdown/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/ChenLeidkzx/ai-chat-to-markdown/actions/workflows/validate.yml)
-[MIT License](LICENSE) · [English](#english) · [隐私政策](PRIVACY.md) · [更新日志](CHANGELOG.md) · [报告问题](https://github.com/ChenLeidkzx/ai-chat-to-markdown/issues/new/choose)
+把当前 ChatGPT 对话保存为 Markdown。可以一键下载，也可以先在本地删改副本，确认后再分享。
 
-把当前 ChatGPT 对话中已加载的消息保存为 Markdown 文件。转换在 Chrome 本地完成，无需 API 密钥，扩展不上传聊天内容。
+**[下载 v0.2.0 安装包](downloads/ai-chat-to-markdown-v0.2.0.zip?raw=true)**　·　[安装与使用教程](docs/USAGE.md)　·　[版本记录](CHANGELOG.md)　·　[反馈问题](https://github.com/ChenLeidkzx/ai-chat-to-markdown/issues/new/choose)　·　[English](#english)
+
+[![Validate extension](https://github.com/ChenLeidkzx/ai-chat-to-markdown/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/ChenLeidkzx/ai-chat-to-markdown/actions/workflows/validate.yml)
+[MIT License](LICENSE) · [隐私政策](PRIVACY.md) · [SHA-256 校验值](downloads/ai-chat-to-markdown-v0.2.0.zip.sha256) · [GitHub Releases](https://github.com/ChenLeidkzx/ai-chat-to-markdown/releases)
+
+支持桌面版 Chrome、中文和英文界面、浅色和深色主题。只转换当前页面已加载的消息，无需 API 密钥，扩展不上传聊天内容。
 
 ![使用虚构骑行对话展示实际的 Markdown 编辑页](docs/store/zh-CN-light.png)
 
-**v0.2.0** 支持一键下载，也可以先预览，再删改副本、修改文件名或复制 Markdown。预览页显示 Markdown 源码，关闭或刷新后不保留编辑内容。
+预览页显示 Markdown 源码。修改副本不会改变原对话，关闭或刷新预览前请先保存。
 
 ## 安装与使用
 
-1. 在 GitHub 仓库选择 **Code → Download ZIP**，解压后保留整个目录。也可以使用按[发布流程](docs/RELEASING.md)构建的扩展 ZIP。
+1. 下载页面顶部的扩展 ZIP，解压到准备长期保留的文件夹。若浏览器打开文件详情页，点击 **Download raw file**。
 2. 打开 `chrome://extensions`，启用**开发者模式**，点击**加载已解压的扩展程序**，选择直接包含 `manifest.json` 的目录。
 3. 打开 ChatGPT 对话，等待需要的消息加载。如果页面在安装前已经打开，请刷新一次。
 4. 点击扩展图标，选择**导出为 Markdown**直接下载，或选**预览与编辑**在本地新标签页中修改副本。默认文件名来自对话标题，支持中文。
@@ -44,7 +48,9 @@
 
 Save loaded ChatGPT messages as a local Markdown file in Chrome. No API key is needed. This independent extension is unaffiliated with Google and OpenAI.
 
-**Install from source.** Choose **Code → Download ZIP**, extract the archive, then open `chrome://extensions`. Enable **Developer mode**, select **Load unpacked**, and choose the directory containing `manifest.json`. Reload existing ChatGPT tabs. Open a conversation and select **Export to Markdown** in the popup. Keep the directory in place and reload the extension after manual updates.
+**[Download v0.2.0 for Chrome](downloads/ai-chat-to-markdown-v0.2.0.zip?raw=true)** · [Checksum](downloads/ai-chat-to-markdown-v0.2.0.zip.sha256) · [Changelog](CHANGELOG.md)
+
+Extract the ZIP to a permanent folder, then open `chrome://extensions`. Enable **Developer mode**, select **Load unpacked**, and choose the directory containing `manifest.json`. Reload existing ChatGPT tabs. Open a conversation and select **Export to Markdown** in the popup. Keep the directory in place and reload the extension after manual updates.
 
 **Preview and edit.** Open a local Markdown editor from the popup to remove sensitive text, rename the file, copy Markdown or download an edited copy. The source chat stays unchanged. Save your changes before closing or refreshing the tab.
 

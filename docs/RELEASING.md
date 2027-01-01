@@ -14,6 +14,8 @@ cd dist
 shasum -a 256 -c *.zip.sha256
 ```
 
+首次准备本次下载时，回到仓库根目录，将本次版本的 ZIP 和校验文件复制到 `downloads/`，例如 `cp dist/ai-chat-to-markdown-v0.2.0.zip dist/ai-chat-to-markdown-v0.2.0.zip.sha256 downloads/`。不要复制其他版本的构建产物。同步修改首页中英文下载链接、[使用教程](USAGE.md)、截图和[更新记录](../CHANGELOG.md)，核对版本、文件名与权限变化。提交前验证下载文件与构建结果一致。已经正式发布的版本如需修改扩展包，请递增版本号。
+
 Linux 也可使用 `sha256sum --check *.zip.sha256`。校验值用于比对文件内容，请从可信的项目页面获取。
 
 ## 2. 在 Chrome 中验证实际下载
@@ -29,7 +31,12 @@ tests/browser.py 模拟扩展 API。tests/e2e.mjs 在真实 Chrome 中加载 ZIP
 
 ## 3. 发布渠道
 
-**GitHub**　合并通过检查的提交后，在该提交上建立与扩展版本一致的标签，如 `v0.2.0`。在 Release 中附上变更说明、已知限制、构建生成的 ZIP 和对应的校验文件。不要将 GitHub 自动生成的源码压缩包当作商店上传包。
+### GitHub
+
+1. 完成上面的验收，确认 PR 的检查均通过后再合并。打开 `main`，实际点击首页的下载、校验、教程和更新记录链接。核对下载的 ZIP 与已测试文件相同。
+2. 进入[新建 Release](https://github.com/ChenLeidkzx/ai-chat-to-markdown/releases/new)，使用与清单匹配的标签，如 `v0.2.0`。目标应为已验收的合并提交。如主分支已有新变化，先核对标签指向。
+3. 从更新记录摘录本版变化，写明仅支持已加载的 ChatGPT 消息和手动更新方式。附上对应的扩展 ZIP 与 `.zip.sha256`。先存为草稿，核对后点击 **Publish release**。
+4. 在未登录的窗口打开 [Releases](https://github.com/ChenLeidkzx/ai-chat-to-markdown/releases)，下载附件、核对校验值并重新加载。GitHub 自动生成的源码压缩包不应上传到商店。参阅 [GitHub 发布说明](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository)。
 
 **Chrome Web Store**　使用相同的扩展 ZIP。在开发者后台逐项核对 [隐私披露](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy)、[隐私政策](https://developer.chrome.com/docs/webstore/program-policies/privacy) 和 [图像要求](https://developer.chrome.com/docs/webstore/images)。在正式提交前确认下列内容。
 

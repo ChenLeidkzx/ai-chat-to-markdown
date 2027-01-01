@@ -1,4 +1,5 @@
 .DS_Store
 *.zip
+!downloads/ai-chat-to-markdown-v*.zip
 dist/
 __pycache__/

@@ -1,4 +1,14 @@
-# Changelog
+# Changelog · 更新记录
+
+版本号对应扩展清单。[正式发布记录](https://github.com/ChenLeidkzx/ai-chat-to-markdown/releases)与开发分支可能不同。手动安装的用户请按[更新教程](docs/USAGE.md#更新与卸载)操作。
+
+| 版本 | 主要变化 |
+| --- | --- |
+| 0.2.0 | 新增本地预览、编辑、改名和复制。识别到回复仍在生成时会提醒等待。改善多行提问、代码和公式导出。 |
+| 0.1.9 | 新增中英文界面、深色模式、隐私说明、多尺寸图标和可校验的扩展包。 |
+| 0.1.8 | 改进短句、重复消息、列表、表格与代码的保留，限定为 ChatGPT 页面。 |
+
+[下载 v0.2.0](downloads/ai-chat-to-markdown-v0.2.0.zip?raw=true) · [校验值](downloads/ai-chat-to-markdown-v0.2.0.zip.sha256)
 
 ## 0.2.0 — Review before sharing
 - Keep one-click downloads and add an optional local Markdown editor with rename, copy and save. No new site access or extension permissions.
