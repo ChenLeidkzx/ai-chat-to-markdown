@@ -1,6 +1,6 @@
 # 保存第一份对话
 
-[下载 v0.2.0](https://github.com/ChenLeidkzx/ai-chat-to-markdown/releases/download/v0.2.0/ai-chat-to-markdown-v0.2.0.zip) · [SHA-256](https://github.com/ChenLeidkzx/ai-chat-to-markdown/releases/download/v0.2.0/ai-chat-to-markdown-v0.2.0.zip.sha256) · [更新记录](../CHANGELOG.md)
+[下载 v0.3.0](https://github.com/ChenLeidkzx/ai-chat-to-markdown/releases/download/v0.3.0/ai-chat-to-markdown-v0.3.0.zip) · [SHA-256](https://github.com/ChenLeidkzx/ai-chat-to-markdown/releases/download/v0.3.0/ai-chat-to-markdown-v0.3.0.zip.sha256) · [更新记录](../CHANGELOG.md)
 
 ## 安装
 
@@ -13,11 +13,11 @@
 
 ## 预览与编辑
 
-选择**预览与编辑**，在新标签页删改副本。点击文件名改名，再选**下载 Markdown**或**复制 Markdown**。复制受限时，用 ⌘C 或 Ctrl+C 复制已选文字。
+选择**预览与编辑**，在新标签页删改副本。改好后选择**下载 Markdown**或**复制 Markdown**。复制受限时，用 ⌘C 或 Ctrl+C 复制已选文字。
 
-![开发版的本地编辑器，用虚构的骑行对话演示](editor.webp)
+![v0.3.0 本地编辑器，用虚构的骑行对话演示](editor.webp)
 
-图为 v0.3.0 开发版。v0.2.0 的文件名、下载和复制在左侧。编辑不会改动原对话，关闭或刷新前请先保存。分享前请检查文件名、正文和链接。
+在正文上方点击文件名或铅笔图标即可改名。编辑不会改动原对话，关闭或刷新前请先保存。分享前请检查文件名、正文和链接。
 
 ## 常见问题
 
