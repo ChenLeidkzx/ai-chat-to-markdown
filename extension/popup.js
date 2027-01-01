@@ -18,7 +18,6 @@ async function run(openPreview) {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (tab?.id == null) throw new Error("No active tab");
     if (openPreview) {
-      // The preview gets the source tab via Chrome, never via a chat URL.
       await chrome.tabs.create({ openerTabId: tab.id, url: chrome.runtime.getURL("preview.html#open") });
       feedback.textContent = "";
       return;

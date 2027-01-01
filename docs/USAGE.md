@@ -1,53 +1,36 @@
-# 在 Chrome 里保存第一份 ChatGPT 对话
+# 保存第一份对话
 
-[下载 v0.2.0 扩展 ZIP](../downloads/ai-chat-to-markdown-v0.2.0.zip?raw=true) · [核对 SHA-256](../downloads/ai-chat-to-markdown-v0.2.0.zip.sha256) · [更新记录](../CHANGELOG.md) · [返回首页](../README.md)
+[下载 v0.2.0](https://github.com/ChenLeidkzx/ai-chat-to-markdown/releases/download/v0.2.0/ai-chat-to-markdown-v0.2.0.zip) · [SHA-256](https://github.com/ChenLeidkzx/ai-chat-to-markdown/releases/download/v0.2.0/ai-chat-to-markdown-v0.2.0.zip.sha256) · [更新记录](../CHANGELOG.md)
 
-## 第一次安装
+## 安装
 
-1. 在电脑上下载上面的 ZIP。如果 GitHub 显示文件详情，点击 **Download raw file**。双击或右键解压到准备长期保留的文件夹。
-2. 打开解压目录，确认能直接看到 `manifest.json`、`content.js` 和 `icons`。加载后请保留目录，Chrome 会从这里读取扩展。
-3. 把 `chrome://extensions` 复制到 Chrome 地址栏并回车。打开右上角的**开发者模式**，点击**加载已解压的扩展程序**，选择上一步的目录。
-4. 在扩展列表中找到 **AI Chat to Markdown**，核对版本是 **0.2.0**。点击浏览器工具栏的拼图图标，可将扩展固定到工具栏。
-5. 打开 [ChatGPT](https://chatgpt.com/) 的一条对话。已经打开的页面请刷新一次，等回复生成完毕再点扩展图标。
+1. 下载扩展 ZIP，解压到准备长期保留的文件夹。打开它应该能直接看到 `manifest.json`。
+2. 在桌面版 Chrome 的地址栏输入 `chrome://extensions`，开启**开发者模式**，点击**加载已解压的扩展程序**，选择这个文件夹。
+3. 点击工具栏的拼图图标，固定 **AI Chat to Markdown**。打开 [ChatGPT](https://chatgpt.com/) 的一条对话，已打开的页面请刷新一次。
+4. 等回复结束，点扩展图标，选择**导出为 Markdown**。在 Chrome 下载记录中打开 `.md` 文件。
 
-安装操作可参阅 [Chrome 官方图解](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked)。
+想试用开发版？下载本分支的源码并解压，第 2 步选其中的 [`extension/`](../extension/) 目录。旧版源码用户从仓库根目录切换到此目录时，请先停用旧扩展。
 
-## 选择保存方式
+## 预览与编辑
 
-| 你想做什么 | 操作 |
-| --- | --- |
-| 保存原文 | 点击**导出为 Markdown**，在 Chrome 下载记录中打开 `.md` 文件。 |
-| 只保留部分内容 | 点击**预览与编辑**，在新标签页删除不需要的文字，修改文件名，点击**下载 Markdown**。 |
-| 放进笔记软件 | 在预览页点击**复制 Markdown**，粘贴到笔记。若浏览器阻止复制，用 ⌘C 或 Ctrl+C 复制已选文字。 |
+选择**预览与编辑**，在新标签页删改副本。点击文件名改名，再选**下载 Markdown**或**复制 Markdown**。复制受限时，用 ⌘C 或 Ctrl+C 复制已选文字。
 
-![预览页面包含文件名、可编辑的 Markdown 正文、复制和下载按钮，图中为虚构对话](store/zh-CN-light.png)
+![开发版的本地编辑器，用虚构的骑行对话演示](editor.webp)
 
-编辑仅作用于本地副本。关闭或刷新预览前请保存。分享前检查标题、文件名、正文和链接，扩展不会自动遮盖隐私。
-
-## 用一段虚构对话验收
-
-新建对话，发送下面这句话。等回答结束后，再分别发送两次“继续”，每次都等回复结束。最后在输入框写下“草稿不要导出”，保留为未发送状态。
-
-> 请用两列表格比较苹果和梨，再给出一段带缩进的 Python 代码和一个简单公式。
-
-1. 直接导出，在文本编辑器中打开文件。检查两次“继续”是否按顺序保留，搜索“草稿不要导出”应无结果。检查表格分隔行、代码围栏与缩进。公式需要网页提供原始 TeX。
-2. 打开预览，删除一句话，将文件名改为 `水果测试.md`，再下载。打开新文件，确认只有新副本发生变化。
-3. 点**复制 Markdown**，粘贴到本地纯文本编辑器，核对与预览正文一致。复制会覆盖剪贴板里的原内容。
+图为 v0.3.0 开发版。v0.2.0 的文件名、下载和复制在左侧。编辑不会改动原对话，关闭或刷新前请先保存。分享前请检查文件名、正文和链接。
 
 ## 常见问题
 
-| 现象 | 处理办法 |
-| --- | --- |
-| Chrome 提示缺少清单文件 | 选择能直接看到 `manifest.json` 的目录。不要选 ZIP、上一级目录或上架资料包。 |
-| 找不到消息或提示打开 ChatGPT | 确认当前标签是 chatgpt.com 或 chat.openai.com 的对话，刷新后等正文加载完成。 |
-| 早期内容不全 | 对照首尾消息。长对话中已被页面卸载的内容无法读取，可分段加载并逐次保存。图片、附件和语音不保证导出。 |
-| 出现 Message 标题 | 页面没有提供可识别的角色标记。请核对顺序，在预览中手动补充发言人。 |
-| 刷新预览后正文消失 | 请从对话重新打开预览。未保存的修改无法恢复。 |
+**没有找到消息**　确认当前标签页是 ChatGPT 对话。安装或更新后刷新页面，等正文加载完再导出。
+
+**缺少早期对话**　网页可能已卸载较早的消息。回到相应位置，等内容出现后分段导出。遇到 `Message` 标题时，页面缺少明确的发言人标记，请检查顺序。
+
+**想检查一次导出结果**　让 ChatGPT 用两列表格比较苹果和梨，再给一段带缩进的代码。分两次发送「继续」，最后留一段未发送的草稿。导出后检查表格、缩进和两条「继续」，确认草稿没有写入文件。
 
 ## 更新与卸载
 
-手动加载的扩展需要手动更新。先保存所有预览中的改动，再查看 [Releases](https://github.com/ChenLeidkzx/ai-chat-to-markdown/releases) 和[更新记录](../CHANGELOG.md)。备份旧目录，将新包解压后用新版文件完整替换原目录内容，保持目录路径不变。在 `chrome://extensions` 点击扩展卡片的重新加载按钮，核对版本并刷新对话页。如果更新失败，可换回备份后再次加载。
+手动安装需要手动更新。先保存编辑，备份旧文件夹，从 [Releases](https://github.com/ChenLeidkzx/ai-chat-to-markdown/releases/latest) 下载扩展 ZIP。把原目录中的内容换成新版，保持路径不变，在扩展管理页点击重新加载，再刷新对话页。
 
-若要卸载，在扩展卡片选择**移除**，确认后可删除解压目录。保存过的 Markdown 文件需要自行管理。
+卸载时先在扩展管理页选择**移除**，再删除解压目录。已保存的笔记会保留。
 
-遇到问题请附上系统、Chrome 版本、扩展版本和虚构复现步骤，[提交反馈](https://github.com/ChenLeidkzx/ai-chat-to-markdown/issues/new/choose)。请勿上传真实对话、私人链接或账号资料。
+[返回首页](../README.md) · [用虚构对话反馈问题](https://github.com/ChenLeidkzx/ai-chat-to-markdown/issues/new/choose)

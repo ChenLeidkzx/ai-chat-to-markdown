@@ -1,6 +1,7 @@
-// Read the loaded conversation only on a popup request. Never modify the source DOM.
 const ROLE = "[data-message-author-role]";
-const TURN = "article, [data-turn='user'], [data-turn='assistant']";
+const TURN_ROLE = "[data-turn='user'], [data-turn='assistant']";
+const TURN = "article, " + TURN_ROLE;
+const BLOCK = "div, section, article, p, h1, h2, h3, h4, h5, h6, pre, table, ul, ol, blockquote, hr, figure, .katex-display";
 const EXCLUDE = [
   "button", "nav", "form", "input", "textarea", "select", "aside", "header", "footer",
   "script", "style", "noscript", "template", "svg", "dialog", "iframe",
@@ -45,7 +46,6 @@ function literal(node) {
   return text;
 }
 
-// Code is literal. Do not run prose cleanup or UI text filters on its contents.
 function codeMarkdown(node, block) {
   const parts = block ? Array.from(node.querySelectorAll("code"))
     .filter(part => !excludedWithin(part, node)) : [];
@@ -101,7 +101,6 @@ function linkMarkdown(node, label) {
   return "[" + label + "](" + url + ")";
 }
 
-const BLOCK = "div, section, article, p, h1, h2, h3, h4, h5, h6, pre, table, ul, ol, blockquote, hr, figure, .katex-display";
 function escapeText(text) {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;")
     .replace(/([\\`*\[\]])/g, "\\$1");
@@ -139,11 +138,9 @@ function childrenMarkdown(parent) {
 }
 
 function render(node) {
-  // KaTeX includes both a visual representation and an accessible MathML
-  // tree. Keep the original TeX once when the renderer supplies it.
   if (node.matches(".katex, .katex-display")) {
     const source = node.querySelector("annotation[encoding='application/x-tex']");
-    // Browsers hide the annotation itself. Still check the surrounding tree.
+    // KaTeX hides the original TeX annotation. Check visibility only on its ancestors.
     if (source && !source.matches(EXCLUDE) && !excludedWithin(source.parentElement, node)) {
       const tex = literal(source).trim();
       if (tex) return node.matches(".katex-display") ? "$$\n" + tex + "\n$$" : "$" + tex + "$";
@@ -159,10 +156,11 @@ function render(node) {
   }
   const text = childrenMarkdown(node);
   if (!text) return "";
-  // Only suppress speaker headings outside message bodies.
-  if (/^H[1-6]$/.test(node.tagName) && !node.closest(ROLE + ", .markdown") &&
-      /^(你说|ChatGPT 说|You said|ChatGPT said)[:：]$/.test(text)) return "";
-  if (/^H[1-6]$/.test(node.tagName)) return "#".repeat(Number(node.tagName[1])) + " " + text;
+  if (/^H[1-6]$/.test(node.tagName)) {
+    const speaker = /^(你说|ChatGPT 说|You said|ChatGPT said)[:：]$/.test(text);
+    if (speaker && !node.closest(ROLE + ", .markdown")) return "";
+    return "#".repeat(Number(node.tagName[1])) + " " + text;
+  }
   switch (node.tagName) {
     case "STRONG": case "B": return "**" + text + "**";
     case "EM": case "I": return "*" + text + "*";
@@ -173,6 +171,11 @@ function render(node) {
   }
 }
 
+// The shared prefix also matches controls such as conversation-turn-actions.
+function isNumberedTurn(node) {
+  return /^conversation-turn-\d+$/.test(node.dataset?.testid);
+}
+
 function extractChatGPT() {
   const main = document.querySelector("main");
   const root = main || document.body;
@@ -181,21 +184,20 @@ function extractChatGPT() {
   // Do not treat account pages or the home screen as unlabelled transcripts.
   const chatPath = /\/(?:c|share)\/[^/]+/.test(location.pathname);
   if (location.protocol === "https:" && !chatPath &&
-      !root.querySelector(ROLE + ", [data-turn='user'], [data-turn='assistant']") &&
-      !Array.from(root.querySelectorAll("[data-testid^='conversation-turn-']"))
-        .some(node => /^conversation-turn-\d+$/.test(node.dataset.testid))) return [];
-  // Only an actual nested message can supersede a wrapper. In particular,
-  // "conversation-turn-actions" is a control rather than another turn.
+      !root.querySelector(ROLE + ", " + TURN_ROLE) &&
+      !Array.from(root.querySelectorAll("[data-testid^='conversation-turn-']")).some(isNumberedTurn)) return [];
+
   function visit(node) {
     if (excluded(node)) return;
     const role = node.getAttribute("data-message-author-role");
     const turnRole = node.getAttribute("data-turn");
-    if (!role && !(turnRole && !node.querySelector(ROLE))) {
+    if (!role && (!turnRole || node.querySelector(ROLE))) {
       const before = turns.length;
       for (const child of node.children) visit(child);
+      // Skip a wrapper only if a nested message actually produced text.
       if (before !== turns.length) return;
     }
-    if (!role && !node.matches(TURN) && !/^conversation-turn-\d+$/.test(node.dataset?.testid)) return;
+    if (!role && !node.matches(TURN) && !isNumberedTurn(node)) return;
     const text = render(node);
     const author = role || turnRole;
     if (text.trim()) turns.push({ role: ["user", "assistant"].includes(author) ? author : "unknown", text });
@@ -252,10 +254,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   const filename = fileName(document.title);
   const markdown = toMarkdown(messages, document.title);
   const result = { ok: true, count: messages.length, unlabelled: messages.some(m => m.role === "unknown") };
-  if (msg.action === "preview") {
-    sendResponse({ ...result, filename, markdown });
-  } else {
-    download(filename, markdown);
-    sendResponse(result);
-  }
+  if (msg.action === "preview") Object.assign(result, { filename, markdown });
+  else download(filename, markdown);
+  sendResponse(result);
 });

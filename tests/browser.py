@@ -25,7 +25,7 @@ def run(directory, page):
 
 
 def check(directory):
-    version = json.loads((ROOT / "manifest.json").read_text())["version"]
+    version = json.loads((ROOT / "extension/manifest.json").read_text())["version"]
     app = directory / "app"
     with ZipFile(ROOT / "dist" / f"ai-chat-to-markdown-v{version}.zip") as archive:
         archive.extractall(app)

@@ -1,0 +1,37 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Icon and store artwork</title>
+<p>Open <code>docs/cover.svg</code> and click an image to save its PNG.</p>
+<input type="file" accept=".svg">
+<div></div>
+<script>
+async function render(svg) {
+  const defs = new DOMParser().parseFromString(svg, "image/svg+xml").querySelector("defs");
+  const output = document.querySelector("div");
+  output.replaceChildren();
+  for (const size of [16, 24, 32, 48, 128, 440]) {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = size;
+    const source = new Image();
+    const tile = size === 440;
+    if (tile) canvas.height = 280;
+    const art = tile ? svg : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="384" height="384">${defs.outerHTML}<use href="#mark"/></svg>`;
+    source.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(art);
+    await source.decode();
+    const ctx = canvas.getContext("2d");
+    const padding = size === 128 ? 16 : 0;
+    ctx.imageSmoothingQuality = "high";
+    if (tile) {
+      ctx.fillStyle = "#f4f2ed";
+      ctx.fillRect(0, 0, 440, 280);
+      ctx.drawImage(source, 192, 0, 616, 320, 0, 26, 440, 228);
+    } else ctx.drawImage(source, padding, padding, size - padding * 2, size - padding * 2);
+    const link = document.createElement("a");
+    link.download = tile ? "promo-440x280.png" : `icon${size}.png`;
+    link.href = canvas.toDataURL();
+    link.append(canvas);
+    output.append(link);
+  }
+}
+document.querySelector("input").onchange = async e => render(await e.target.files[0].text());
+</script>

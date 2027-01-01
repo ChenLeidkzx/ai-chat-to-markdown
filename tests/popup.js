@@ -1,4 +1,3 @@
-// Loaded only by the offline fixture after the packaged popup initializes.
 window.addEventListener("load", async () => {
   const btn = document.querySelector("#exportBtn");
   const output = document.querySelector("#status");

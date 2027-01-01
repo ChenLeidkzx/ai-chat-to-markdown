@@ -4,6 +4,8 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+  release:
+    types: [published]
 
 permissions:
   contents: read
@@ -18,7 +20,7 @@ jobs:
           persist-credentials: false
       - name: Check JavaScript syntax
         run: |
-          for file in content.js popup.js preview.js tests/*.js tests/*.mjs; do
+          for file in extension/*.js tests/*.js tests/*.mjs; do
             node --check "$file"
           done
       - name: Validate manifest, translations, icons and build reproducibility
@@ -29,13 +31,17 @@ jobs:
           cmp "$RUNNER_TEMP/first.zip" dist/*.zip
           cd dist
           sha256sum --check *.sha256
-      - name: Compare the public download with the tested build
+      - name: Check published release assets against the tagged source
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          version=$(node -p "require('./manifest.json').version")
-          package="ai-chat-to-markdown-v$version.zip"
-          cmp "dist/$package" "downloads/$package"
-          cmp "dist/$package.sha256" "downloads/$package.sha256"
-          grep -Fq "(downloads/$package?raw=true)" README.md
+          tag="v$(node -p "require('./extension/manifest.json').version")"
+          test "$tag" = "$GITHUB_REF_NAME"
+          file="ai-chat-to-markdown-$tag.zip"
+          gh release download "$tag" --pattern "$file" --pattern "$file.sha256" --dir "$RUNNER_TEMP"
+          cmp "dist/$file" "$RUNNER_TEMP/$file"
+          cmp "dist/$file.sha256" "$RUNNER_TEMP/$file.sha256"
       - name: Test the packaged extension with synthetic Chrome fixtures
         run: python3 tests/browser.py
       - name: Install the ZIP and verify toolbar, preview and downloads in Chrome
